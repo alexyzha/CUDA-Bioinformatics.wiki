@@ -8,6 +8,4 @@
 
 ## GPU Tests
 
-## Macros/Misc
-
 ## About
