@@ -1,11 +1,11 @@
 # Table of Contents:
 
-## CPU Core
+## [CPU Core](CPU_Core)
 
-## GPU Core
+## [GPU Core](GPU_Core)
 
-## CPU Tests
+## [CPU Tests](CPU_Tests)
 
-## GPU Tests
+## [GPU Tests](GPU_Tests)
 
-## About
+## [About](About)
