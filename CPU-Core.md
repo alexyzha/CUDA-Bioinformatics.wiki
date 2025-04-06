@@ -1,5 +1,6 @@
 # Documentation for CPU Core
 
+[Back to home](wiki):
 Jump to:
 - [Utility](#Utility)
   - [split_by](#split_by)
