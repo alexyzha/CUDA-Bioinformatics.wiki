@@ -1,6 +1,6 @@
 # Documentation for CPU Core
 
-[<-- Back to home.]()
+[<-- Back to home.](../)
 
 Jump to:
 - [Utility](#Utility)
