@@ -10,6 +10,8 @@ Jump to:
   - [base_to_bit](#base_to_bit)
   - [meow](#meow) (bitstring of int)
 - [Macros/Misc](#MacrosMisc)
+  - [ANSI_ESC_COMMON](#ANSI_ESC_COMMON)
+  - [PHRED_COMMON](#PHRED_COMMON)
 - [Classes/Structs](#ClassesStructs)
 - [Functions](#Functions)
 
@@ -45,7 +47,7 @@ Removes all leading and trailing whitespace from a string in place. For example,
 ```{cpp}
 int sum(const std::string& s, char offset = PHRED_BEGIN);
 ```
-Returns the sum of all `char` in string `s`. Subtracts `offset` from each instance of addition. For example, the sum of `s = "ABC"` and `offset = [ANY]` is equal to: `(int)'A' - offset + (int)'B' - offset + (int)'C' - offset`.
+Returns the sum of all `char` in string `s`. Subtracts `offset` from each instance of addition. For example, the sum of `s = "ABC"` and `offset = [ANY]` is equal to: `(int)'A' - offset + (int)'B' - offset + (int)'C' - offset`. `offset`'s default value is `PHRED_BEGIN`, defined in [PHRED_COMMON](#PHRED_COMMON).
 
 ### base_to_bit
 ```{cpp}
@@ -61,6 +63,34 @@ std::string meow(C num);
 Returns a string version of `num`'s bitwise representation, where `num` can be any type of `int`. Used in error outputs for unit/integration tests.
 
 ## Macros/Misc
+
+### ANSI_ESC_COMMON
+```{cpp}
+#define BLACK "\x1B[30m"
+#define LBLACK "\x1B[90m"
+#define RED "\x1B[31m"
+#define LRED "\x1B[91m"
+#define GREEN "\x1B[32m"
+#define LGREEN "\x1B[92m"
+#define YELLOW "\x1B[33m"
+#define LYELLOW "\x1B[93m"
+#define BLUE "\x1B[34m"
+#define LBLUE "\x1B[94m"
+#define MAGENTA "\x1B[35m"
+#define LMAGENTA "\x1B[95m"
+#define CYAN "\x1B[36m"
+#define LCYAN "\x1B[96m"
+#define WHITE "\x1B[37m"
+#define LWHITE "\x1B[97m"
+#define RESET "\x1B[0m"
+```
+Convenience macro for changing color of text outputted to terminal. Mainly used in test error messages.
+
+### PHRED_COMMON
+```{cpp}
+#define PHRED_BEGIN '!'
+#define PHRED_BEGIN_INT 33
+```
 
 ## Classes/Structs
 
