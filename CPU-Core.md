@@ -1,6 +1,6 @@
 # Documentation for CPU Core
 
-[<-- Back to home.](../)
+[<-- Back to home.](../wiki)
 
 Jump to:
 - [Utility](#Utility)
