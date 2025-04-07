@@ -16,6 +16,9 @@ Jump to:
 - [Macros/Misc](#MacrosMisc)
   - [ANSI_ESC_COMMON](#ANSI_ESC_COMMON)
   - [PHRED_COMMON](#PHRED_COMMON)
+  - [FASTX_FILTER_MACROS](#FASTX_FILTER_MACROS)
+  - [FASTX_ALIGNMENT_MACROS](#FASTX_ALIGNMENT_MACROS)
+  - [K_MAX](#K_MAX)
 - [Classes/Structs](#ClassesStructs)
   - [fa_read](#fa_read)
   - [fq_read](#fq_read)
@@ -26,6 +29,10 @@ Jump to:
 - [Functions](#Functions)
   - [read_fasta](#read_fasta)
   - [read_fastq](#read_fastq)
+  - [fq_to_file](#fq_to_file)
+  - [filter_fq](#filter_fq)
+  - [gc_per_read](#gc_per_read)
+  - [gc_global](#gc_global)
 
 # Utility
 
@@ -106,6 +113,30 @@ Convenience macro for changing color of text outputted to terminal. Mainly used 
 #define PHRED_BEGIN_INT 33
 ```
 Convenience macro for lowest PHRED score. 
+
+## FASTX_FILTER_MACROS
+```{cpp}
+#define AVERAGE_DISCARD_WHOLE 1
+#define SINGLE_DISCARD_WHOLE 2
+#define SLIDING_WINDOW 3
+#define PROPORTION_DISCARD_WHOLE 4
+```
+Used for deciding filter mode in FASTQ read filtering.
+
+## FASTX_ALIGNMENT_MACROS
+```{cpp}
+#define ALN_MATCH 2
+#define ALN_MISMATCH -1
+#define ALN_GAP -2
+```
+Decides scoring parameters for local sequence alignment.
+
+## K_MAX
+```{cpp}
+#define K_MAX 32
+```
+Defines largest possible `k` for a kmer. When allocating 2 bits to every base and using a 64-bit `int` as the key, 32 is the largest possible `k`: `2 bits * 32 bases = 64 bits`.
+
 
 
 
@@ -400,5 +431,37 @@ Reads a `.fasta` file at `file_path` and returns a vector of `fa_read*`. For mem
 std::vector<fq_read*> read_fastq(std::string file_path);
 ```
 Reads a `.fastq` file at `file_path` and returns a vector of `fq_read*`. For memory handling, remember to delete all `fq_read*` items in the vector.
+
+## fq_to_file
+```{cpp}
+void fq_to_file(const std::vector<fq_read*>& reads, std::string file_path);
+```
+Convenience function for mass streaming `fq_read` contents to file.
+
+## filter_fq
+```{cpp}
+std::vector<fq_read*> filter_fq(const std::vector<fq_read*>& reads, char FILTER_BY, char THRESH, double PERC = 0.0);
+```
+Filters `fq_read` based on `FILTER_BY`, which is expected to be a variable defined by [FASTX_FILTER_MACROS](#FASTX_FILTER_MACROS). 
+- When `SLIDING_WINDOW` is chosen as the filter mode, `PERC` is casted to an `int` and treated as the sliding window size. 
+- Sliding window trims at the first window where the average of all read qualities in the window is less than `THRESH.
+- When `PROPORTION_DISCARD_WHOLE` is chosen as the filter mode, `PERC` is treated as is, and is expected to be `< 1.0`.
+
+## gc_per_read
+```{cpp}
+std::vector<double> gc_per_read(const std::vector<fq_read*>& reads);
+```
+Returns a double for every single read in `reads`. This double is a decimal that represents the proportion of `'G'` and `'C'` bases that appear in the specific sequence.
+
+## gc_global
+```{cpp}
+double gc_global(const std::vector<fq_read*>& reads);
+```
+Returns a single double that represents the overall proportion of `'G'` and '`C`' bases that appear across all reads in `reads`.
+
+
+
+
+
 
 
