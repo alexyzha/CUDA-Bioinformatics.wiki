@@ -18,6 +18,7 @@ Jump to:
 - [Classes/Structs](#ClassesStructs)
   - [cu_alignment](#cu_alignment)
   - [cu_fq_read](#cu_fq_read)
+  - [cu_union_find](#cu_union_find)
 - [Functions](#Functions)
 - [Wrappers](#Wrappers)
 
