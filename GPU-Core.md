@@ -28,7 +28,7 @@ Returns the max of `a` and `b`. A `__device__` version of `std::max` for `int` o
 ```{cpp}
 __device__ char __base_to_bit(char base);
 ```
-A `__device__` version of [base_to_bit](wiki/cpu-core/#base_to_bit)
+A `__device__` version of [base_to_bit](../wiki/cpu-core/#base_to_bit)
 
 ## __reverse_to_cigar
 ```{cpp}
