@@ -37,6 +37,13 @@ Jump to:
   - [index_kmer](#index_kmer)
   - [local_align](#local_align)
   - [cluster_by_kmer](#cluster_by_kmer)
+  - [read_sam](#read_sam)
+  - [read_sam_headers](#read_sam_headers)
+  - [sam_read_to_file](#sam_read_to_file)
+  - [sam_to_file](#sam_to_file)
+  - [make_cigar](#make_cigar)
+  - [map_reads_to_ref](#map_reads_to_ref)
+  - [sam_to_vcf](#sam_to_vcf)
 
 # Utility
 
@@ -166,7 +173,7 @@ private:
 
 };
 ```
-Container for a singular FASTA read. 
+Container for a singular FASTA read.
 ### fa_read::constructor
 ```{cpp}
 fa_read::fa_read(std::string id, size_t len, std::string seq_, std::string meta = "");
@@ -313,12 +320,12 @@ private:
     
 };
 ```
-This struct holds the headers and the reads extracted from a `.SAM` file.
+This struct holds the headers and the reads extracted from a `.sam` file. Internal implementation uses [read_sam](#read_sam) and [read_sam_headers](#read_sam_headers).
 ### sam_container::constructor
 ```{cpp}
 sam_container::sam_container(std::string file_path = "");
 ```
-Constructs all sam_container contents using a `.SAM` file. 
+Constructs all sam_container contents using a `.sam` file. 
 
 ### sam_container::get_headers
 ```{cpp}
@@ -336,13 +343,13 @@ Returns stored reads.
 ```{cpp}
 void sam_container::set_headers(std::string file_path);
 ```
-Sets headers from a `.SAM` file.
+Sets headers from a `.sam` file.
 
 ### sam_container::set_reads
 ```{cpp}
 void set_reads(std::string file_path);
 ```
-Sets reads from a `.SAM` file.
+Sets reads from a `.sam` file.
 
 ### sam_container::sort
 ```{cpp}
@@ -353,7 +360,7 @@ void sam_container::sort(T comp) {
 ```
 Sorts stored reads based on custom comparator. An example of how to declare a custom comparator is shown below:
 ```{cpp}
-sam_container cont("some_file.SAM");
+sam_container cont("some_file.sam");
 cont.sort([&](sam_read* a, sam_read* b) {
     return a->qname < b->qname;
 });
@@ -496,6 +503,57 @@ Clusters reads together based on how many similar kmers they contain. `THRESH` d
 - Clusters are made in such a way that only the root will have a set attached to it. The root is arbitrarily decided, and depends on [union find join](#union_findjoin) order.
 - If the returned `vector[i]` has a set attached to it (not `nullptr`), that means that it was the root of a tree. - If `vector[i]` is not `nullptr`, it also means that the read at `reads[i]` is clustered with all `reads[contents of set at vector[i]]`.
 
+## read_sam
+```{cpp}
+std::vector<sam_read*> read_sam(std::string file_path);
+```
+Reads all SAM reads from a `.sam` file. **ONLY** parses reads, not SAM headers. See below ([read_sam_headers](#read_sam_headers)) for header parsing.
 
+## read_sam_headers
+```{cpp}
+std::unordered_map<std::string, std::vector<std::string>> read_sam_headers(std::string file_path);
+```
+Parses and stores all SAM headers from a `.sam` file. Return format:
+- Map: <`key`, `value`> = ['header prefix', 'set of header contents`].
+- For example, if a header contains `@SQ ABC`, `@SQ DEF`, and `@MD GHI`, the returned map will contain the following key-value pairs:
+  - `{"SQ", {"ABC", "DEF"}}`.
+  - `{"MD", {"GHI"}}`.
 
+## sam_read_to_file
+```{cpp}
+void sam_read_to_file(std::ofstream& out, sam_read& read);
+```
+Streams the contents of a single SAM read to file. Output is tab-separated on a single line. Multiple tags are allowed, and are tab-separated like all other parameters.
+
+## sam_to_file
+```{cpp}
+void sam_to_file(sam_container& sam, std::string file_path);
+```
+Streams all the contents of a [sam_container](#sam_container) to file. Output is described below:
+- <`headers`> (in arbitrary order, in this format: `@** *`).
+- <`reads`> (in the format described [above](#sam_read_to_file)).
+
+## make_cigar
+```{cpp}
+std::string make_cigar(alignment& align);
+```
+Creates a cigar string based on the contents of an [alignment](#alignment) struct. Key:
+- `'M'` = match.
+- `'X'` = mismatch.
+- `'I'` = insertion.
+- `'D'` = deletion.
+
+## map_reads_to_ref
+```{cpp}
+std::vector<sam_read*> map_reads_to_ref(std::string& ref, std::string ref_id, std::vector<fq_read*>& reads, size_t k);
+```
+Maps FASTQ reads to indices of a reference sequence. Internal implementation uses [local_align](#local_align).
+
+## sam_to_vcf
+```{cpp}
+void sam_to_vcf(std::string file_path, std::string& ref, std::string ref_id, std::vector<sam_read*>& reads, int CHROMO);
+```
+Given a reference sequence and a set of SAM reads, generates a `.vcf` file based on differences between reference and reads.
+
+[Back to top](#cpu-core-overview)
 
