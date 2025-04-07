@@ -1,4 +1,6 @@
-# Documentation for CPU Core
+# CPU Core Overview
+
+This page contains documentation for all of the core CPU module classes/structs/functions/macros. Relative to the root directory, all declarations can be found in files `./src/cpu/headers/*.h`. All definitions can be found in files `./src/cpu/*.cpp`.
 
 [<-- Back to home.](../wiki)
 
@@ -22,6 +24,8 @@ Jump to:
   - [alignment](#alignment)
   - [union_find](#union_find)
 - [Functions](#Functions)
+  - [read_fasta](#read_fasta)
+  - [read_fastq](#read_fastq)
 
 # Utility
 
@@ -339,7 +343,7 @@ public:
 ```
 This struct holds the results of a local alignment.
 ### alignment::constructor
-```{
+```{cpp}
 alignment::alignment();
 alignment::alignment(int s, int erf, int erd, std::string* arf, std::string* ard);
 ```
@@ -382,4 +386,19 @@ bool union_find::con(int x, int y);
 Returns `true` if `x` and `y` are already connected in the same tree. Otherwise, returns `false`.
 
 
+
 # Functions
+
+## read_fasta
+```{cpp}
+std::vector<fa_read*> read_fasta(std::string file_path);
+```
+Reads a `.fasta` file at `file_path` and returns a vector of `fa_read*`. For memory handling, remember to delete al `fa_read*` items in the vector.
+
+## read_fastq
+```{cpp}
+std::vector<fq_read*> read_fastq(std::string file_path);
+```
+Reads a `.fastq` file at `file_path` and returns a vector of `fq_read*`. For memory handling, remember to delete all `fq_read*` items in the vector.
+
+
