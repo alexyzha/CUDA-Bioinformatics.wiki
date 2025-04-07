@@ -16,6 +16,8 @@ Jump to:
   - [CU_LOCAL_ALIGNMENT_MACROS](#CU_LOCAL_ALIGNMENT_MACROS)
   - [CU_CALL_CHECK](#CU_CALL_CHECK)
 - [Classes/Structs](#ClassesStructs)
+  - [cu_alignment](#cu_alignment)
+  - [cu_fq_read](#cu_fq_read)
 - [Functions](#Functions)
 - [Wrappers](#Wrappers)
 
@@ -108,6 +110,37 @@ A wrapper for a CUDA call output checker. This is used around `cudaMalloc`, `cud
 
 
 # Classes/Structs
+
+## cu_alignment
+```{cpp}
+typedef struct {
+public:
+    std::string* cigar;
+    int end_ref;
+    int end_read;
+    int score;
+
+} cu_alignment;
+```
+Similar to [CPU version](../wiki/cpu-core/#alignment). To save space, only a cigar string is returned. 
+- **NOTE**: if `alignment.cigar` points to a device-allocated `char*`, it **CANNOT** be accessed by host code.
+
+## cu_fq_read
+```{cpp}
+typedef struct {
+public:
+    char* id;
+    char* seq;
+    char* qual;
+    char* metadata;
+    size_t size;
+
+} cu_fq_read;
+```
+An 1:1 container for FASTQ reads. Similar to the [CPU version](../wiki/cpu-core/#fq_read), except it uses `char*` instead of `std::string` for string data.
+
+
+
 
 # Functions
 
