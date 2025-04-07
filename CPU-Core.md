@@ -33,6 +33,10 @@ Jump to:
   - [filter_fq](#filter_fq)
   - [gc_per_read](#gc_per_read)
   - [gc_global](#gc_global)
+  - [count_kmer](#count_kmer)
+  - [index_kmer](#index_kmer)
+  - [local_align](#local_align)
+  - [cluster_by_kmer](#cluster_by_kmer)
 
 # Utility
 
@@ -459,8 +463,38 @@ double gc_global(const std::vector<fq_read*>& reads);
 ```
 Returns a single double that represents the overall proportion of `'G'` and '`C`' bases that appear across all reads in `reads`.
 
+## count_kmer
+```{cpp}
+std::unordered_map<uint64_t, uint64_t> count_kmer(const std::vector<fq_read*>& reads, size_t k);
+```
+In linear time, counts all kmer of length `k` occurrences in all of `reads`. Converts each base using [base_to_bit](#base_to_bit) and bitshifts to create a unique key for each kmer.
+- Key creation takes `O(1)` time.
+- Key insertion/value increment takes `O(1)` time.
+- Sliding hash takes `O(n)` time.
+- Overall, takes `O(total sequence length)` time.
 
+## index_kmer
+```{cpp}
+std::unordered_map<uint64_t, std::unordered_set<int>> index_kmer(const std::vector<fq_read*>& reads, size_t k);
+```
+In linear time, maps all indexes at which a kmer occurs to that kmer. Indexing is done in a similar fashion to counting ([see above](#count_kmer)). Insertion into an `unordered_set` is also `O(1)` time, so the "key insertion" step will take the same amount of time as `count_kmer`'s. Return value structure:
+- The `unordered_map` is structured like this: <`key`, `value`> = ['kmer key', 'all indexes where kmer is found'], 
+- The `unordered_set` holds all indexes where a kmer is found, where `indexes` refers to a read's index in `vector<fq_read*>& reads`.
 
+## local_align
+```{cpp}
+alignment local_align(const std::string& ref, const std::string& read);
+```
+Takes `O(ref size * read size)` space and time to run modified DP subsequence alignment. Parameters for `match`, `mismatch`, and `gap` are defined in [FASTX_ALIGNMENT_MACROS](#FASTX_ALIGNMENT_MACROS). All `malloc` is taken care of in the function.
+
+## cluster_by_kmer
+```{cpp}
+std::vector<std::unordered_set<int>*> cluster_by_kmer(std::unordered_map<uint64_t, std::unordered_set<int>>& kmer_map, int READS, int THRESH = 1);
+```
+Clusters reads together based on how many similar kmers they contain. `THRESH` decides the minimum number of reads in common, while `kmer_map` is the output of [index_kmer](#index_kmer). Internal implementation uses [union_find](#union_find). The return format is described below:
+- To save space, the return vector fill be sparsely populated if there are very large clusters.
+- Clusters are made in such a way that only the root will have a set attached to it. The root is arbitrarily decided, and depends on [union find join](#union_findjoin) order.
+- If the returned `vector[i]` has a set attached to it (not `nullptr`), that means that it was the root of a tree. - If `vector[i]` is not `nullptr`, it also means that the read at `reads[i]` is clustered with all `reads[contents of set at vector[i]]`.
 
 
 
