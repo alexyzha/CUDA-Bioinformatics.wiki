@@ -137,7 +137,60 @@ public:
 
 } cu_fq_read;
 ```
-An 1:1 container for FASTQ reads. Similar to the [CPU version](../wiki/cpu-core/#fq_read), except it uses `char*` instead of `std::string` for string data.
+A 1:1 container for FASTQ reads. Similar to the [CPU version](../wiki/cpu-core/#fq_read), except it uses `char*` instead of `std::string` for string data.
+
+## cu_union_find
+```{cpp}
+typedef struct {
+public:
+    uint32_t* p;
+    uint32_t* h;
+    size_t LEN;
+
+} cu_union_find;
+```
+A array-based container for union find data. A high level description of the specific implementation used is described below:
+- Instead of traditional join-by-rank, join by total size of tree.
+  - Example: let `px` = root of `x` and let `py` = root of `y`. If we want to join `x` and `y`, we will leave the root with the largest tree size as the super-root. If `tree_size[px] = 100` and `tree_size[py] = 50`, `px` stays at the root and `py`'s root becomes `px`. `tree_size[px]` then becomes `100 + 50 = 150`.
+- An issue you can run into with concurrent finds/joins is re-adding tree sizes. This can be solved with `atomicExch`. 
+  - Initialize all tree sizes as `1`.
+  - In cases where rerooting happens and a tree rooted at `py` is joined to a tree rooted at `px` (or `px` to `py`, either way), before adding the tree sizes, `atomicExch` `0` with the non-super-root's size. Then, `atomicAdd` the size to the super-root's size.
+  - Example: If `tree_size[px] = 100` and `tree_size[py] = 50`, `px` is the super-root. This means that we first `atomicExch` `0` with `tree_size[py]` so that `tree_size[py] = 0` and we have a temp variable = `50`. This way, if if any other thread tries to join `px` and `py`, there won't be any extraneous size additions. We can then `atomicAdd` `tree_size[px]` and our temp variable, which is `50`, to finish off the joining process. `tree_size[px]` ends up being `100 + 50 = 150`, as expected.
+- To align with this joining scheme, the `find` function also has to be thread safe.
+  - We want the `find` function to compress paths for speed.
+  - We also want the `find` function to accumulate `tree_size[x]` as it walks down a path (from leaf to root).
+  - We do **NOT** want to use recursion since this is `__device__` code.
+  - **Function description**: As we walk down a path, use `atomicExch`, `0`, and a temp variable to keep track of the total `tree_size[x]` accumulated during the walk. When `x` == `px`, `atomicAdd` the accumulated value to `tree_size[px]`.
+
+### cu_uf_construct
+```{cpp}
+cu_union_find* cu_uf_construct(int n);
+```
+Allocates `__device__` memory and returns a `__device__` pointer to a `cu_union_find` struct.
+
+### cu_uf_destruct
+```{cpp}
+void cu_uf_destruct(cu_union_find* d_uf);
+```
+Frees data from a `__device__` memory pointer to a `cu_union_find` struct. `d_uf` expects a `__device__` pointer.
+
+### __cu_uf_find
+```{cpp}
+__device__ int __cu_uf_find(cu_union_find* UF, int x);
+```
+Thread safe union find find. Internal implementation described [above](#cu_union_find). `UF` expects a `__device__` pointer.
+
+### __cu_uf_join
+```{cpp}
+__device__ void __cu_uf_join(cu_union_find* UF, int x, int y);
+```
+Thread safe union find join. Internal implementation described [above](#cu_union_find). `UF` expects a `__device__` pointer.
+
+### __cu_uf_con
+```{cpp}
+__device__ bool __cu_uf_con(cu_union_find* UF, int x, int y);
+```
+Checks if `x` and `y` have the same root. Internal implementation uses [__cu_uf_join](#__cu_uf_join). `UF` expects a `__device__` pointer.
 
 
 
