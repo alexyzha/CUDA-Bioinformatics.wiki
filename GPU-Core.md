@@ -10,6 +10,11 @@ Jump to:
   - [__base_to_bit](#__base_to_bit)
   - [__reverse_to_cigar](#__reverse_to_cigar)
 - [Macros/Misc](#MacrosMisc)
+  - [CU_TYPE_MACROS](#CU_TYPE_MACROS)
+  - [FASTX_FILTER_MACROS](#FASTX_FILTER_MACROS)
+  - [CU_KMER_MACROS](#CU_KMER_MACROS)
+  - [CU_LOCAL_ALIGNMENT_MACROS](#CU_LOCAL_ALIGNMENT_MACROS)
+  - [CU_CALL_CHECK](#CU_CALL_CHECK)
 - [Classes/Structs](#ClassesStructs)
 - [Functions](#Functions)
 - [Wrappers](#Wrappers)
@@ -42,6 +47,65 @@ In this specific implementation of cigar string creation, cigar strings are crea
 
 
 # Macros
+
+## CU_TYPE_MACROS
+```{cpp}
+#define ULL unsigned long long int
+```
+Define `unsigned long long int` as `ULL` because who wants to type/read that LMAO.
+
+## FASTX_FILTER_MACROS
+```{cpp}
+#define AVERAGE_DISCARD_WHOLE 1
+#define SINGLE_DISCARD_WHOLE 2
+#define SLIDING_WINDOW 3
+#define PROPORTION_DISCARD_WHOLE 4
+```
+Same as the [CPU version](../wiki/cpu-core/#FASTX_FILTER_MACROS).
+
+## CU_KMER_MACROS
+```{cpp}
+#define K_MAX 32
+#define MAP_MAX_INDICES 128
+#define EMPTY -1
+#define EMPTY_OFFSET 1
+```
+- `K_MAX` is the same as the [CPU version](../wiki/cpu-core/#K_MAX).
+- `MAP_MAX_INDICES` is a macro that defines the maximum length of array that can be used with [kh_pair](#kh_pair). A hashtable consisting of `kh_pair` is used instead of `C++ STL` containers in kmer counting/indexing/clustering.
+- `EMPTY` is the default value used to fill in `kh_pair*`.
+- `EMPTY_OFFSET` needs to be applied to `kh_pair.value[0]` during last index calculations. See [kh_pair](#kh_pair) for more information about the exact implementation.
+
+## CU_LOCAL_ALIGNMENT_MACROS
+```{cpp}
+#define MAX_CIGAR_LEN 340
+#define MAX_REF_LEN 200
+#define MAX_READ_LEN 170
+#define ROWS (MAX_REF_LEN + 1)
+#define COLS (MAX_READ_LEN + 1)
+#define DP(i, j) cache[(i) * COLS + (j)]
+#define ALIGN_MATCH 2
+#define ALIGN_MISMATCH -1
+#define ALIGN_GAP -2
+```
+A collection of upper bounds and convenience macros used in the [cu_local_alignment](#cu_local_alignment) kernel. These are used to define maximum input and output buffer sizes. `DP(i, j)` specifically is used to clean up code and make it more readable. 
+
+## CU_CALL_CHECK
+```{cpp}
+#define CUDA_CHECK(call) \
+    do { \
+        cudaError_t err = call; \
+        if(err != cudaSuccess) { \
+            fprintf(stderr, "CUDA Error: %s at %s:%d\n", \
+                cudaGetErrorString(err), __FILE__, __LINE__); \
+            exit(EXIT_FAILURE); \
+        } \
+    } while(0)
+#endif
+```
+A wrapper for a CUDA call output checker. This is used around `cudaMalloc`, `cudaMemcpy`, `cudaMemset`, etc. If the CUDA call is not a success, it will output an error.
+
+
+
 
 # Classes/Structs
 
