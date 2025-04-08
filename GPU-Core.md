@@ -23,6 +23,11 @@ Jump to:
 - [Functions](#Functions)
   - [cu_filter_reads](#cu_filter_reads)
   - [cu_filter_reads_sw](#cu_filter_reads_sw)
+  - [cu_kmer_count](#cu_kmer_count)
+  - [cu_kmer_index](#cu_kmer_index)
+  - [cu_get_kmer_overlaps](#cu_get_kmer_overlaps)
+  - [cu_get_uf](#cu_get_uf)
+  - [cu_get_clusters](#cu_get_clusters)
 - [Wrappers](#Wrappers)
 
 
@@ -275,6 +280,94 @@ Trims FASTQ reads in a similar fashion to the [CPU version](../wiki/cpu-core/#fi
 - Expects flattened data in `ALL_SEQ`: concatenation of all sequences in order of appearance.
 - `OFFSETS` describes the end indices of each individual read in `ALL_SEQ`.
 - Example: given sequences `"ABC"` and `"DEF"`, `ALL_SEQ` should be `"ABC" + "DEF" = "ABCDEF"`. Because `"ABC"` is a substring that ranges from `[0, 2]` in `ALL_SEQ`, and `"DEF"` is a substring that ranges from `[3, 5]`, `OFFSETS` should be: `{2, 4}`.
+
+## cu_kmer_count
+```{cpp}
+__global__ void cu_kmer_count(
+    kh_pair<uint64_t>* MAP,
+    char* ALL_SEQ,
+    uint32_t* OFFSETS,
+    size_t K,
+    size_t LEN,
+    size_t MAP_LEN
+);
+```
+Counts kmers in a similar fashion as the [CPU version](../wiki/cpu-core/#count_kmer). `MAP` is the hashtable output.
+- Expects flattened data in `ALL_SEQ`: concatenation of all sequences in order of appearance.
+- `OFFSETS` describes the end indices of each individual read in `ALL_SEQ`.
+- Example: given sequences `"ABC"` and `"DEF"`, `ALL_SEQ` should be `"ABC" + "DEF" = "ABCDEF"`. Because `"ABC"` is a substring that ranges from `[0, 2]` in `ALL_SEQ`, and `"DEF"` is a substring that ranges from `[3, 5]`, `OFFSETS` should be: `{2, 4}`.
+- `MAP_LEN` should be `2x` the expected number of keys. For example, for counting kmers, there are `4^k` distinct kmers of length `k`. This means that there should be `2 * 4^k` indices in `MAP`.
+- `LEN` on the other hand refers to the length of `OFFSETS`, or how many sequences are in `ALL_SEQ`.
+
+## cu_kmer_index
+```{cpp}
+__global__ void cu_kmer_index(
+    kh_pair<uint32_t[MAP_MAX_INDICES + 1]>* MAP,
+    char* ALL_SEQ,
+    uint32_t* OFFSETS,
+    size_t K,
+    size_t LEN,
+    size_t MAP_LEN
+);
+```
+Indexes kmers in a similar fashion as the [CPU version](../wiki/cpu-core/#index_kmer). `MAP` is the hashtable output. 
+- **NOTE**: The maximum number of indices that can be associated with a kmer is `MAP_MAX_INDICES`, defined in [CU_KMER_MACROS](#CU_KMER_MACROS).
+- Expects flattened data in `ALL_SEQ`: concatenation of all sequences in order of appearance.
+- `OFFSETS` describes the end indices of each individual read in `ALL_SEQ`.
+- Example: given sequences `"ABC"` and `"DEF"`, `ALL_SEQ` should be `"ABC" + "DEF" = "ABCDEF"`. Because `"ABC"` is a substring that ranges from `[0, 2]` in `ALL_SEQ`, and `"DEF"` is a substring that ranges from `[3, 5]`, `OFFSETS` should be: `{2, 4}`.
+- `MAP_LEN` should be `2x` the expected number of keys. For example, for counting kmers, there are `4^k` distinct kmers of length `k`. This means that there should be `2 * 4^k` indices in `MAP`.
+- `LEN` on the other hand refers to the length of `OFFSETS`, or how many sequences are in `ALL_SEQ`.
+
+## cu_get_kmer_overlaps
+```{cpp}
+__global__ void cu_get_kmer_overlaps(
+    kh_pair<uint32_t[MAP_MAX_INDICES + 1]>* MAP,
+    size_t MAP_LEN,
+    uint32_t* EDGE_LIST,
+    uint32_t* EDGE_COUNT,
+    uint32_t MAX_EDGES
+);
+```
+Creates an edge list based on which kmers are indexed together. This is an intermediate function **ONLY** used in a `__host__` wrapper.
+- **NOTE**: The maximum number of slots per key in `MAP` is `MAP_MAX_INDICES`, defined in [CU_KMER_MACROS](#CU_KMER_MACROS).
+- `MAP_LEN` should be `2x` the expected number of keys. For example, for counting kmers, there are `4^k` distinct kmers of length `k`. This means that there should be `2 * 4^k` indices in `MAP`.
+- `EDGE_LIST` contains edges in groups of 2. As in: `EDGE_LIST[i * 2]` = src, `EDGE_LIST[i * 2 + 1]` = dest.
+- `EDGE_COUNT` is the total number of items in `EDGE_LIST`.
+
+## cu_get_uf
+```{cpp}
+__global__ void cu_get_uf(
+    cu_union_find* UF,
+    size_t LEN,
+    uint32_t* EDGE_LIST,
+    uint32_t EDGE_COUNT
+);
+```
+Populates a `cu_union_find` struct based on the results of [cu_get_kmer_overlaps](#cu_get_kmer_overlaps). This is an intermediate function **ONLY** used in a `__host__` wrapper.
+- `EDGE_LIST` contains edges in groups of 2. As in: `EDGE_LIST[i * 2]` = src, `EDGE_LIST[i * 2 + 1]` = dest.
+- `EDGE_COUNT` is the total number of items in `EDGE_LIST`.
+- `LEN` refers to the total number of nodes in `UF`. `LEN` is also the total number of FASTQ reads being analyzed (in the current batch).
+- `UF` expects a device pointer.
+
+## cu_get_clusters
+```{cpp}
+__global__ void cu_get_clusters(
+    cu_union_find* UF,
+    kh_pair<uint32_t[MAP_MAX_INDICES + 1]>* MAP,
+    size_t LEN,                         // Size of UF arrays = number of nodes
+    size_t MAP_LEN,                     // = 2 * exp number of elements in MAP
+    size_t THRESH
+);
+```
+Clusters FASTQ reads based on kmer content similarity. Similar to the [CPU version](../wiki/cpu-core/#cluster_by_kmer). Internal implementation uses [cu_kmer_index](#cu_kmer_index), [cu_get_kmer_overlaps](#cu_get_kmer_overlaps), and [cu_get_uf](#cu_get_uf).
+- **NOTE**: The maximum number of slots per key in `MAP` is `MAP_MAX_INDICES`, defined in [CU_KMER_MACROS](#CU_KMER_MACROS).
+- `MAP_LEN` should be `2x` the expected number of keys.
+- `LEN` refers to the total number of nodes in `UF`. `LEN` is also the total number of FASTQ reads being analyzed (in the current batch).
+- `UF` expects a device pointer.
+
+
+
+## 
 
 
 # Wrappers
