@@ -19,6 +19,7 @@ Jump to:
   - [cu_alignment](#cu_alignment)
   - [cu_fq_read](#cu_fq_read)
   - [cu_union_find](#cu_union_find)
+  - [kh_pair](#kh_pair)
 - [Functions](#Functions)
 - [Wrappers](#Wrappers)
 
@@ -193,6 +194,48 @@ __device__ bool __cu_uf_con(cu_union_find* UF, int x, int y);
 ```
 Checks if `x` and `y` have the same root. Internal implementation uses [__cu_uf_join](#__cu_uf_join). `UF` expects a `__device__` pointer.
 
+## kh_pair
+```{cpp}
+template<typename T>
+struct kh_pair {
+    uint64_t key;
+    T value;
+};
+```
+`kh_pair*` is the format of the hashtable used in the internal implementations of kmer counting/indexing/clustering.
+- `kh_pair<uint64_t>` is used for counting.
+- `kh_pair<uint32_t[ARBITRARY LENGTH + 1]>` is used as a substitute for `unordered_set`.
+  - The value for this pair is an array created out of `uint32_t` of length `ARBITRARY LENGTH + 1`.
+  - `value[0]` holds a number that describes the last available index in the array `value`.
+  - `value[0]` **NEEDS** to have [EMPTY_OFFSET](#CU_KMER_MACROS) added to it for it to be accurate. This is because `kh_pair<T>` is instantiated as an AOB with byte value `0xff`.
+
+### __kh_hash
+```{cpp}
+__device__ uint64_t __kh_hash(uint64_t key);
+```
+Hash function for 64-bit keys. Used for map of `kh_pair`.
+
+### kh_contruct
+```{cpp}
+template<typename T>
+kh_pair<T>* kh_construct(int n) {
+    // Malloc
+    kh_pair<T>* map;
+    CUDA_CHECK(cudaMalloc(&map, sizeof(kh_pair<T>) * n));
+
+    // Init all as empty
+    CUDA_CHECK(cudaMemset(map, EMPTY, sizeof(kh_pair<T>) * n));
+    return map;
+}
+```
+Constructor for kmer hashtable. Returns a device pointer to an array of `kh_pair<T>`, where `T` decides the value part of the key-value pair.
+
+### kh_insert
+```{cpp}
+template<typename T>
+__device__ void kh_insert(kh_pair<T>* map, const kh_pair<T>* pairs, size_t LEN, size_t MAP_SIZE);
+```
+A template function not used anywhere else in the code. This is meant to be a basic implementation of thread safe linear probing and hashtable insertion. I just used this as a template for other, more specific implementations in other functions.
 
 
 
