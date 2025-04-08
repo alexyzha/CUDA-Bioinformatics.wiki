@@ -15,6 +15,7 @@ Jump to:
   - [CU_KMER_MACROS](#CU_KMER_MACROS)
   - [CU_LOCAL_ALIGNMENT_MACROS](#CU_LOCAL_ALIGNMENT_MACROS)
   - [CU_CALL_CHECK](#CU_CALL_CHECK)
+  - [CU_KERNEL_PARAMS](#CU_KERNEL_PARAMS)
 - [Classes/Structs](#ClassesStructs)
   - [cu_alignment](#cu_alignment)
   - [cu_fq_read](#cu_fq_read)
@@ -117,6 +118,12 @@ A collection of upper bounds and convenience macros used in the [cu_local_alignm
 ```
 A wrapper for a CUDA call output checker. This is used around `cudaMalloc`, `cudaMemcpy`, `cudaMemset`, etc. If the CUDA call is not a success, it will output an error.
 
+## CU_KERNEL_PARAMS
+```{cpp}
+#define MAX_THREADS 256
+#define MAX_BLOCKS 0
+```
+Parameters used for calculating kernel block/thread count.
 
 
 
@@ -406,7 +413,6 @@ A version of [cu_local_alignment](#cu_local_alignment) that takes `cu_fq_read` s
 
 
 
-## 
-
-
 # Wrappers
+
+## 
