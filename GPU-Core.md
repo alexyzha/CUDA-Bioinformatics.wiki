@@ -443,7 +443,7 @@ std::unordered_map<uint64_t, uint64_t> cu_count_kmers(
 );
 ```
 Returns results in the same format as the [CPU version](../wiki/cpu-core/#count_kmer). Functionally does the same thing. Internal implementation uses the [cu_kmer_count](#cu_kmer_count) kernel. 
-- `K` can range from `1` to `32`. Unless you change [kh_hash](#kh_hash)'s key data type.
+- `K` can range from `1` to `32`. Unless you change [kh_pair](#kh_pair)'s key data type.
 - Rough memory usage calculation: `16 bytes` per key-value pair * `4^k` kmers * `2` (for hashtable collision).
   - At `k = 13`, you will need `INT_MAX` bytes, or `~2.147` gigabytes, of memory allocated just for the hashtable.
   - **NOTE**: be careful with the choice of `K`.
@@ -456,7 +456,7 @@ std::unordered_map<uint64_t, std::unordered_set<int>> cu_index_kmers(
 );
 ```
 Returns results in the same format as the [CPU version](../wiki/cpu-core/#index_kmer). Functionally does the same thing. However, there is a limit to the number of indexes that may be associated with each kmer. That limit is defined by `MAP_MAX_INDICES` under [CU_KMER_MACROS](#CU_KMER_MACROS). Internal implementation uses the [cu_kmer_index](#cu_kmer_index) kernel.
-- `K` can range from `1` to `32`. Unless you change [kh_hash](#kh_hash)'s key data type.
+- `K` can range from `1` to `32`. Unless you change [kh_pair](#kh_pair)'s key data type.
 - Default: `MAP_MAX_INDICES = 128`.
 - Rough memory usage calculation: (`8 bytes` + `MAP_MAX_INDICES * 4 bytes` per key-value pair) * `4^k` kmers * `2` (for hashtable collision).
   - At `k = 11`, you will need `4,362,076,160` bytes, or `~4.362` gigabytes, of memory allocated just for the hashtable.
@@ -472,7 +472,7 @@ std::vector<std::unordered_set<int>*> cu_cluster_by_kmer(
 ```
 Returns results in the same format as the [CPU version](../wiki/cpu-core/#cluster_by_kmer). Functionally does the same thing. However, there is a limit to the number of indexes that may be associated with each kmer. That limit is defined by `MAP_MAX_INDICES` under [CU_KMER_MACROS](#CU_KMER_MACROS). Internal implementation uses the [cu_kmer_index](#cu_kmer_index), [cu_get_kmer_overlaps](#cu_get_kmer_overlaps), [cu_get_uf](#cu_get_uf), and [cu_get_clusters](#cu_get_clusters) kernels.
 - The max hashtable memory usage is the same as [cu_index_kmers](#cu_index_kmers).
-- `K` can range from `1` to `32`. Unless you change [kh_hash](#kh_hash)'s key data type.
+- `K` can range from `1` to `32`. Unless you change [kh_pair](#kh_pair)'s key data type.
 - Default: `MAP_MAX_INDICES = 128`.
 - Rough memory usage calculation: (`8 bytes` + `MAP_MAX_INDICES * 4 bytes` per key-value pair) * `4^k` kmers * `2` (for hashtable collision).
   - At `k = 11`, you will need `4,362,076,160` bytes, or `~4.362` gigabytes, of memory allocated just for the hashtable.
