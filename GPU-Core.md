@@ -21,7 +21,7 @@ Jump to:
   - [cu_fq_read](#cu_fq_read)
   - [cu_union_find](#cu_union_find)
   - [kh_pair](#kh_pair)
-- [Functions](#Functions)
+- [Kernels](#Kernels)
   - [cu_filter_reads](#cu_filter_reads)
   - [cu_filter_reads_sw](#cu_filter_reads_sw)
   - [cu_kmer_count](#cu_kmer_count)
@@ -32,6 +32,11 @@ Jump to:
   - [cu_local_alignment](#cu_local_alignment)
   - [cu_fq_local_alignment](#cu_fq_local_alignment)
 - [Wrappers](#Wrappers)
+  - [cu_filter_fq](#cu_filter_fq)
+  - [cu_count_kmers](#cu_count_kmers)
+  - [cu_index_kmers](#cu_index_kmers)
+  - [cu_cluster_by_kmer](#cu_cluster_by_kmer)
+  - [cu_local_align](#cu_local_align)
 
 
 
@@ -255,7 +260,7 @@ A template function not used anywhere else in the code. This is meant to be a ba
 
 
 
-# Functions
+# Kernels
 
 ## cu_filter_reads
 ```{cpp}
@@ -415,4 +420,74 @@ A version of [cu_local_alignment](#cu_local_alignment) that takes `cu_fq_read` s
 
 # Wrappers
 
-## 
+## cu_filter_fq
+```{cpp}
+std::vector<fq_read*> cu_filter_fq(
+    const std::vector<fq_read*>& READS,
+    char FILTER_MODE,
+    char THRESH,
+    size_t K,
+    double PROPORTION
+);
+```
+A wrapper that combines the [cu_filter_reads](#cu_filter_reads) and [cu_filter_reads_sw](#cu_filter_reads_sw) kernels. Returns filtered/trimmed reads in a friendly format. All data processing/CUDA-related tasks are taken care of inside the wrapper.
+- `PROPORTION` only matters for filter modes that are based on proportion.
+- `K` is sliding window size. It is only used when `FILTER_MODE` is `SLIDING_WINDOW`.
+- Please refer to [FASTX_FILTER_MACROS](#FASTX_FILTER_MACROS) for a list of all supported filter modes.
+
+## cu_count_kmers
+```{cpp}
+std::unordered_map<uint64_t, uint64_t> cu_count_kmers(
+    const std::vector<fq_read*>& READS,
+    size_t K
+);
+```
+Returns results in the same format as the [CPU version](../wiki/cpu-core/#count_kmer). Functionally does the same thing. Internal implementation uses the [cu_kmer_count](#cu_kmer_count) kernel. 
+- `K` can range from `1` to `32`. Unless you change [kh_hash](#kh_hash)'s key data type.
+- Rough memory usage calculation: `16 bytes` per key-value pair * `4^k` kmers * `2` (for hashtable collision).
+  - At `k = 13`, you will need `INT_MAX` bytes, or `~2.147` gigabytes, of memory allocated just for the hashtable.
+  - **NOTE**: be careful with the choice of `K`.
+
+## cu_index_kmers
+```{cpp}
+std::unordered_map<uint64_t, std::unordered_set<int>> cu_index_kmers(
+    const std::vector<fq_read*>& READS,
+    size_t K
+);
+```
+Returns results in the same format as the [CPU version](../wiki/cpu-core/#index_kmer). Functionally does the same thing. However, there is a limit to the number of indexes that may be associated with each kmer. That limit is defined by `MAP_MAX_INDICES` under [CU_KMER_MACROS](#CU_KMER_MACROS). Internal implementation uses the [cu_kmer_index](#cu_kmer_index) kernel.
+- `K` can range from `1` to `32`. Unless you change [kh_hash](#kh_hash)'s key data type.
+- Default: `MAP_MAX_INDICES = 128`.
+- Rough memory usage calculation: (`8 bytes` + `MAP_MAX_INDICES * 4 bytes` per key-value pair) * `4^k` kmers * `2` (for hashtable collision).
+  - At `k = 11`, you will need `4,362,076,160` bytes, or `~4.362` gigabytes, of memory allocated just for the hashtable.
+  - **NOTE**: be careful with the choice of `K`.
+
+## cu_cluster_by_kmer
+```{cpp}
+std::vector<std::unordered_set<int>*> cu_cluster_by_kmer(
+    const std::vector<fq_read*>& READS, 
+    size_t K, 
+    size_t THRESH
+);
+```
+Returns results in the same format as the [CPU version](../wiki/cpu-core/#cluster_by_kmer). Functionally does the same thing. However, there is a limit to the number of indexes that may be associated with each kmer. That limit is defined by `MAP_MAX_INDICES` under [CU_KMER_MACROS](#CU_KMER_MACROS). Internal implementation uses the [cu_kmer_index](#cu_kmer_index), [cu_get_kmer_overlaps](#cu_get_kmer_overlaps), [cu_get_uf](#cu_get_uf), and [cu_get_clusters](#cu_get_clusters) kernels.
+- The max hashtable memory usage is the same as [cu_index_kmers](#cu_index_kmers).
+- `K` can range from `1` to `32`. Unless you change [kh_hash](#kh_hash)'s key data type.
+- Default: `MAP_MAX_INDICES = 128`.
+- Rough memory usage calculation: (`8 bytes` + `MAP_MAX_INDICES * 4 bytes` per key-value pair) * `4^k` kmers * `2` (for hashtable collision).
+  - At `k = 11`, you will need `4,362,076,160` bytes, or `~4.362` gigabytes, of memory allocated just for the hashtable.
+  - **NOTE**: be careful with the choice of `K`.
+
+## cu_local_align
+```{cpp}
+std::vector<cu_alignment*> cu_local_align(
+    const std::string& REF, 
+    const std::vector<fq_read*>& READS
+);
+```
+Returns the same results as the [CPU version](#../wiki/cpu-core/#local_align), with the caveat that it returns a cigar string instead of both `aligned_ref` and `aligned_read`. The internal implementation of this wrapper uses the [cu_fq_local_alignment](#cu_fq_local_alignment) kernel.
+- The maximum DP matrix dimensions (which are also reference and read max lengths) is defined in [CU_LOCAL_ALIGNMENT_MACROS](#CU_LOCAL_ALIGNMENT_MACROS). The maximum cigar string buffer length is also defined here.
+- DP alignment isn't feasible for longer reads/references: at length = `1,000`, the DP matrix needs to be at least `1,000,000` cells per ref/read pairing. Using an `int` flattened DP array, that's `4` megabytes of memory that needs to be allocated per read. If you're going to align just `1,000` reads, that's at least `4` gigabytes of memory that you need in RAM and VRAM.
+- Cigar string buffer isn't free space either. Be smart about your read/ref lengths and adjust the macros accordingly. 
+
+
