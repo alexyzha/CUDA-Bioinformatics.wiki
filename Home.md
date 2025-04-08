@@ -10,7 +10,7 @@ This page is a directory for `CUDA-Bioinformatics`. Below you'll see an overview
 
 ## [CPU Core](CPU-Core)
 
-- ### [Overview](../wiki/CPU-Core/#GPU-Core-Overview)
+- ### [Overview](../wiki/CPU-Core/#CPU-Core-Overview)
 - ### [Utility](../wiki/CPU-Core/#Utility)
 - ### [Macros/Misc](../wiki/CPU-Core/#MacrosMisc)
 - ### [Classes/Structs](../wiki/CPU-Core/#ClassesStructs)
@@ -18,7 +18,7 @@ This page is a directory for `CUDA-Bioinformatics`. Below you'll see an overview
 
 ## [GPU Core](GPU-Core)
 
-- ### [Overview](../wiki/GPU-Core/GPU-Core-Overview)
+- ### [Overview](../wiki/GPU-Core/#GPU-Core-Overview)
 - ### [Utility](../wiki/GPU-Core/#Utility)
 - ### [Macros/Misc](../wiki/GPU-Core/#MacrosMisc)
 - ### [Classes/Structs](../wiki/GPU-Core/#ClassesStructs)
