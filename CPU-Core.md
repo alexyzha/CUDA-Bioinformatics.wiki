@@ -555,5 +555,5 @@ void sam_to_vcf(std::string file_path, std::string& ref, std::string ref_id, std
 ```
 Given a reference sequence and a set of SAM reads, generates a `.vcf` file based on differences between reference and reads.
 
-[Back to top](#cpu-core-overview)
+[Back to top](#cpu-core-overview).
 
