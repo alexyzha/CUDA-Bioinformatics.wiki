@@ -490,4 +490,6 @@ Returns the same results as the [CPU version](../wiki/cpu-core/#local_align), wi
 - DP alignment isn't feasible for longer reads/references: at length = `1,000`, the DP matrix needs to be at least `1,000,000` cells per ref/read pairing. Using an `int` flattened DP array, that's `4` megabytes of memory that needs to be allocated per read. If you're going to align just `1,000` reads, that's at least `4` gigabytes of memory that you need in RAM and VRAM.
 - Cigar string buffer isn't free space either. Be smart about your read/ref lengths and adjust the macros accordingly. 
 
+[Back to top](#gpu-core-overview).
+
 
