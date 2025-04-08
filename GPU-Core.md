@@ -28,6 +28,8 @@ Jump to:
   - [cu_get_kmer_overlaps](#cu_get_kmer_overlaps)
   - [cu_get_uf](#cu_get_uf)
   - [cu_get_clusters](#cu_get_clusters)
+  - [cu_local_alignment](#cu_local_alignment)
+  - [cu_fq_local_alignment](#cu_fq_local_alignment)
 - [Wrappers](#Wrappers)
 
 
@@ -364,6 +366,43 @@ Clusters FASTQ reads based on kmer content similarity. Similar to the [CPU versi
 - `MAP_LEN` should be `2x` the expected number of keys.
 - `LEN` refers to the total number of nodes in `UF`. `LEN` is also the total number of FASTQ reads being analyzed (in the current batch).
 - `UF` expects a device pointer.
+
+## cu_local_alignment
+```{cpp}
+__global__ void cu_local_alignment(
+    char* ALL_SEQ,
+    char* CIGAR_BUF,
+    int* CACHE,
+    uint32_t* OFFSETS,
+    size_t LEN,
+    int* RET
+);
+```
+Smith-Waterman local alignment. Very similar to [CPU version](../wiki/cpu-core/#local_align). The logic is almost 1:1, aside from some return data formatting.
+- **NOTE**: the [CPU version](../wiki/cpu-core/#local_align) returns both `aligned_ref` and `aligned_read`. However, in the interest of saving space, this kernel returns cigar strings in `CIGAR_BUF`. Each read is allocated a certain amount of buffer space in `CIGAR_BUF` for cigar string construction.
+- **NOTE**: all cigar string builds in `CIGAR_BUF` should be null-terminated.
+- Maximum individual `CIGAR_BUF` buffer size is defined in [CU_LOCAL_ALIGNMENT_MACROS](#CU_LOCAL_ALIGNMENT_MACROS).
+- Maximum individual DP cache size is also defined in [CU_LOCAL_ALIGNMENT_MACROS](#CU_LOCAL_ALIGNMENT_MACROS).
+- `RET` expects flattened [cu_alignment](#cu_alignment) data (excluding the cigar `char*`).
+- Expects flattened data in `ALL_SEQ`: concatenation of all sequences in order of appearance. In this case, the reference sequence is expected to be first.
+- `OFFSETS` describes the end indices of each individual read in `ALL_SEQ`.
+- Example: given sequences `"ABC"` and `"DEF"`, where `"ABC"` is a reference sequence, `ALL_SEQ` should be `"ABC" + "DEF" = "ABCDEF"`. Because `"ABC"` is a substring that ranges from `[0, 2]` in `ALL_SEQ`, and `"DEF"` is a substring that ranges from `[3, 5]`, `OFFSETS` should be: `{2, 4}`.
+
+## cu_fq_local_alignment
+```{cpp}
+__global__ void cu_fq_local_alignment(
+    char* REF,
+    cu_fq_read* READS,
+    char* CIGAR_BUF,
+    int* CACHE,
+    size_t LEN,
+    size_t REF_SIZE,
+    int* RET
+);
+```
+A version of [cu_local_alignment](#cu_local_alignment) that takes `cu_fq_read` structs instead of a flattened sequence string.
+- `REF` and `REF_SIZE` are used since there is no `ALL_SEQ` here. These describe the reference read itself and its length.
+- See [above](#cu_local_alignment) for variable descriptions.
 
 
 
