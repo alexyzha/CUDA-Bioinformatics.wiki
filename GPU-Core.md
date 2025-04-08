@@ -485,7 +485,7 @@ std::vector<cu_alignment*> cu_local_align(
     const std::vector<fq_read*>& READS
 );
 ```
-Returns the same results as the [CPU version](#../wiki/cpu-core/#local_align), with the caveat that it returns a cigar string instead of both `aligned_ref` and `aligned_read`. The internal implementation of this wrapper uses the [cu_fq_local_alignment](#cu_fq_local_alignment) kernel.
+Returns the same results as the [CPU version](../wiki/cpu-core/#local_align), with the caveat that it returns a cigar string instead of both `aligned_ref` and `aligned_read`. The internal implementation of this wrapper uses the [cu_fq_local_alignment](#cu_fq_local_alignment) kernel.
 - The maximum DP matrix dimensions (which are also reference and read max lengths) is defined in [CU_LOCAL_ALIGNMENT_MACROS](#CU_LOCAL_ALIGNMENT_MACROS). The maximum cigar string buffer length is also defined here.
 - DP alignment isn't feasible for longer reads/references: at length = `1,000`, the DP matrix needs to be at least `1,000,000` cells per ref/read pairing. Using an `int` flattened DP array, that's `4` megabytes of memory that needs to be allocated per read. If you're going to align just `1,000` reads, that's at least `4` gigabytes of memory that you need in RAM and VRAM.
 - Cigar string buffer isn't free space either. Be smart about your read/ref lengths and adjust the macros accordingly. 
