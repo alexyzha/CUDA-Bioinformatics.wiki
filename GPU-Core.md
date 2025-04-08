@@ -21,6 +21,8 @@ Jump to:
   - [cu_union_find](#cu_union_find)
   - [kh_pair](#kh_pair)
 - [Functions](#Functions)
+  - [cu_filter_reads](#cu_filter_reads)
+  - [cu_filter_reads_sw](#cu_filter_reads_sw)
 - [Wrappers](#Wrappers)
 
 
@@ -240,5 +242,39 @@ A template function not used anywhere else in the code. This is meant to be a ba
 
 
 # Functions
+
+## cu_filter_reads
+```{cpp}
+__global__ void cu_filter_reads(
+    char* ALL_SEQ,
+    uint32_t* OFFSETS,
+    size_t LEN,
+    char FILTER_MODE,
+    char THRESH,
+    uint64_t* FILTER_MASK,
+    double PROPORTION
+);
+```
+Filters FASTQ reads in a similar fashion to the [CPU version](../wiki/cpu-core/#filter_fq). This specific function only allows filter modes that are **NOT** `SLIDING_WINDOW`. [See below](#cu_filter_reads_sw) for a function that specifically handles `SLIDING_WINDOW` filter mode.
+- Expects flattened data in `ALL_SEQ`: concatenation of all sequences in order of appearance.
+- `OFFSETS` describes the end indices of each individual read in `ALL_SEQ`.
+- Example: given sequences `"ABC"` and `"DEF"`, `ALL_SEQ` should be `"ABC" + "DEF" = "ABCDEF"`. Because `"ABC"` is a substring that ranges from `[0, 2]` in `ALL_SEQ`, and `"DEF"` is a substring that ranges from `[3, 5]`, `OFFSETS` should be: `{2, 4}`.
+
+## cu_filter_reads_sw
+```{cpp}
+__global__ void cu_filter_reads_sw(
+    char* ALL_SEQ,
+    uint32_t* OFFSETS,
+    size_t LEN,
+    size_t K,
+    char THRESH,
+    double PROPORTION
+);
+```
+Trims FASTQ reads in a similar fashion to the [CPU version](../wiki/cpu-core/#filter_fq). However, this function is specifically for the `SLIDING_WINDOW` filter mode. 
+- Expects flattened data in `ALL_SEQ`: concatenation of all sequences in order of appearance.
+- `OFFSETS` describes the end indices of each individual read in `ALL_SEQ`.
+- Example: given sequences `"ABC"` and `"DEF"`, `ALL_SEQ` should be `"ABC" + "DEF" = "ABCDEF"`. Because `"ABC"` is a substring that ranges from `[0, 2]` in `ALL_SEQ`, and `"DEF"` is a substring that ranges from `[3, 5]`, `OFFSETS` should be: `{2, 4}`.
+
 
 # Wrappers
