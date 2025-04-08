@@ -20,7 +20,7 @@ This page is a directory for `CUDA-Bioinformatics`. Below you'll see an overview
 
 - ### [Overview](../wiki/GPU-Core/#GPU-Core-Overview)
 - ### [Utility](../wiki/GPU-Core/#Utility)
-- ### [Macros/Misc](../wiki/GPU-Core/#MacrosMisc)
+- ### [Macros](../wiki/GPU-Core/#Macros)
 - ### [Classes/Structs](../wiki/GPU-Core/#ClassesStructs)
 - ### [Kernels](../wiki/GPU-Core/#Kernels)
 - ### [Wrappers](../wiki/GPU-Core/#Wrappers)
