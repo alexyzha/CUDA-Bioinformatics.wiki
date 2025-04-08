@@ -421,7 +421,7 @@ void union_find::join(int x, int y);
 ```
 This function links the trees rooted at the `x's root` and `y's root` if they haven't been linked already. `x's root` is always favored as the `superroot` in the case that `x's root` and `y's root` have the same height.
 
-### union_find::con(int x, int y);
+### union_find::con
 ```{cpp}
 bool union_find::con(int x, int y);
 ```
